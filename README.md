@@ -152,7 +152,7 @@ plot(
 )
 ```
 
-INSERT SILLOITE PLOT
+
 
 
 ```{r}
