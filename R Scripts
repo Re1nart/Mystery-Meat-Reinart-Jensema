@@ -1,0 +1,310 @@
+```{r}
+install.packages("ape")
+library(ape)
+library(Biostrings)
+```
+
+```{r}
+library(ape)
+```
+
+```{r}
+if (!require(phangorn)) {
+  install.packages("phangorn")
+}
+
+library(phangorn)
+```
+
+```{r}
+alignment <- readDNAStringSet("aligned_sequences.fasta")
+length(alignment)
+width(alignment)
+```
+
+```{r}
+length(alignment)
+width(alignment)
+```
+
+```{r}
+alignment_dna <- as.DNAbin(as.matrix(alignment))
+raw_distances <- dist.dna(alignment_dna, model = "raw", pairwise.deletion = TRUE)
+```
+
+```{r}
+if (!require(ggplot2)) {
+  install.packages("ggplot2")
+}
+
+library(ggplot2)
+```
+
+```{r}
+jc_dist <- ape::dist.dna(alignment_dna, model = "JC69")
+```
+
+```{r}
+pcoa_result <- cmdscale(jc_dist, k = 10, eig = TRUE)
+```
+
+```{r}
+library(ggplot2)
+
+pcoa_df <- as.data.frame(pcoa_result$points)
+
+colnames(pcoa_df) <- paste0("PCoA", seq_len(ncol(pcoa_df)))
+
+pcoa_df$Sequence <- rownames(pcoa_df)
+pcoa_df$Outlet <- sub("_(seq.*)$", "", pcoa_df$Sequence)
+
+pcoa_df$Outlet <- factor(pcoa_df$Outlet)
+
+eig <- pcoa_result$eig
+variance <- 100 * eig / sum(eig[eig > 0])
+
+p1 <- ggplot(pcoa_df, aes(x = PCoA1, y = PCoA2, colour = Outlet)) +
+  geom_point(size = 2, alpha = 0.8) +
+  labs(
+    x = paste0("PCoA1 (", round(variance[1], 1), "%)"),
+    y = paste0("PCoA2 (", round(variance[2], 1), "%)"),
+    title = "PCoA: Axes 1 and 2",
+    colour = "Outlet group"
+  ) +
+  theme_classic()
+
+p2 <- ggplot(pcoa_df, aes(x = PCoA3, y = PCoA4, colour = Outlet)) +
+  geom_point(size = 3, alpha = 0.8) +
+  labs(
+    x = paste0("PCoA3 (", round(variance[3], 1), "%)"),
+    y = paste0("PCoA4 (", round(variance[4], 1), "%)"),
+    title = "PCoA: Axes 3 and 4",
+    colour = "Outlet group"
+  ) +
+  theme_classic()
+
+p1
+p2
+```
+
+
+```{r}
+if (!require(cluster)) {
+  install.packages("cluster")
+}
+library(cluster)
+
+pcoa_dist <- dist(pcoa_coords)
+
+k_values <- 2:10
+mean_silhouette <- numeric(length(k_values))
+
+for (i in seq_along(k_values)) {
+
+  km_test <- kmeans(
+    pcoa_coords,
+    centers = k_values[i],
+    nstart = 25
+  )
+
+  sil <- silhouette(km_test$cluster, pcoa_dist)
+
+  mean_silhouette[i] <- mean(sil[, "sil_width"])
+}
+
+plot(
+  k_values,
+  mean_silhouette,
+  type = "b",
+  pch = 19,
+  xlab = "Number of clusters (k)",
+  ylab = "Mean silhouette width",
+  main = "Choosing the Number of Clusters"
+)
+```
+```{r}
+# Select the number of clusters with the highest mean silhouette width
+optimal_k <- k_values[which.max(mean_silhouette)]
+
+# Rerun k-means using the optimal number of clusters
+set.seed(123)
+
+km_optimal <- kmeans(
+  pcoa_coords,
+  centers = optimal_k,
+  nstart = 25
+)
+
+# Store cluster assignments
+pcoa_df$Clusters <- factor(km_optimal$cluster)
+```
+
+```{r}
+ggplot(pcoa_df, aes(x = PCoA1, y = PCoA2, colour = Clusters)) +
+  geom_point(size = 3, alpha = 0.9) +
+  labs(
+    x = paste0("PCoA1 (", round(variance[1], 1), "%)"),
+    y = paste0("PCoA2 (", round(variance[2], 1), "%)"),
+    title = "K-means Clustering",
+    colour = "Cluster"
+  ) +
+  theme_classic()
+```
+```{r}
+ggplot(pcoa_df, aes(x = PCoA3, y = PCoA4, colour = Clusters)) +
+  geom_point(size = 3, alpha = 0.9) +
+  labs(
+    x = paste0("PCoA3 (", round(variance[3], 3), "%)"),
+    y = paste0("PCoA4 (", round(variance[4], 3), "%)"),
+    title = "K-means Clustering",
+    colour = "Cluster"
+  ) +
+  theme_classic()
+```
+
+
+
+```{r}
+mydist <- as.matrix(jc_dist)
+
+clusters <- pcoa_df$Clusters
+names(clusters) <- pcoa_df$Sequence
+
+clust.medoid <- function(i, distmat, clusters) {
+
+  ind <- clusters == i
+
+  if (sum(ind) <= 1) {
+    return(names(clusters)[ind])
+  } else {
+    return(names(which.min(rowSums(distmat[ind, ind, drop = FALSE]))))
+  }
+}
+representatives <- sapply(unique(clusters),clust.medoid, mydist,clusters)
+representatives
+```
+
+```{r}
+library(Biostrings)
+
+all_sequences <- readDNAStringSet("all_sequences.fasta")
+```
+
+
+```{r}
+# Extract representative sequences
+representative_sequences <- all_sequences[
+  match(representatives, names(all_sequences))
+]
+
+# Print full nucleotide sequences in the console
+for (i in seq_along(representative_sequences)) {
+
+  cat("\n\n", names(representative_sequences)[i], "\n")
+
+  cat(as.character(representative_sequences[[i]]), "\n")
+}
+
+# Extract representative sequences
+rep_sequences <- all_sequences[names(all_sequences) %in% representatives]
+
+# Write representatives to FASTA
+writeXStringSet(rep_sequences, "representative_sequences1.fasta")
+```
+
+
+
+
+
+
+
+```{r}
+library(Biostrings)
+
+# Read aligned protein sequences
+alignment <- readAAStringSet("Project_A.txt")
+
+# Check sequence lengths
+table(width(alignment))
+```
+
+```{r}
+library(phangorn)
+library(ape)
+
+pdat <- phyDat(as.matrix(alignment), type = "AA")
+
+dm <- dist.ml(pdat)
+
+nj_tree <- NJ(dm)
+
+plot(nj_tree, cex = 0.6, no.margin = TRUE,
+     type = "unrooted", lab4ut = "axial")
+```
+
+```{r}
+# Identify outgroup
+OG <- which(nj_tree$tip.label == "Escherichia coli str. K-12 substr. MG1655NP_418414.1")
+
+# Root the tree using the outgroup
+rooted_NJtree <- root(nj_tree, outgroup = OG, resolve.root = TRUE)
+
+# Plot the rooted tree
+plot(rooted_NJtree, cex = 0.6, no.margin = TRUE)
+```
+
+
+
+
+
+
+```{r}
+mt <- modelTest(
+  pdat,
+  tree = nj_tree,
+  model = c("WAG", "LG", "JTT", "Dayhoff", "VT", "BLOSUM62"),
+  G = TRUE,
+  I = TRUE,
+  multicore = FALSE
+)
+
+mt
+```
+
+
+```{r}
+fit <- pml(nj_tree, data = pdat)
+
+fitLG <- optim.pml(
+  fit,
+  model = "LG",
+  optGamma = TRUE,
+  optInv = FALSE,
+  rearrangement = "NNI"
+)
+
+rooted_LGtree <- root(
+  fitLG$tree,
+  outgroup = OG,
+  resolve.root = TRUE
+)
+
+plot(rooted_LGtree, cex = 0.6, no.margin = TRUE)
+```
+
+
+```{r}
+bs_LG <- bootstrap.pml(fitLG, bs = 100, multicore = FALSE, optNni = TRUE, control = pml.control(trace = 0))
+
+plotBS(rooted_LGtree, bs_LG, p = 0, type = "phylogram", digits = 2, cex = 0.6)
+```
+
+```{r}
+cluster_2 <- pcoa_df %>%
+  filter(Clusters == 2)
+
+table(cluster_2$Outlet)
+```
+
+
+
