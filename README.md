@@ -60,7 +60,7 @@ Aligned sequences were converted into the DNAbin format (funtion from the ape pa
 
 ```{r}
 alignment_dna <- as.DNAbin(as.matrix(alignment))
-raw_distances <- dist.dna(alignment_dna, model = "raw", pairwise.deletion = TRUE)
+jc_dist <- ape::dist.dna(alignment_dna, model = "JC69")
 ```
 
 4.4 Principal Coordinates Analysis
