@@ -11,6 +11,20 @@ Investigate taxanomic relationships between representative isolates using phylog
 
 2. Software and Packages
 
+| Software / Package | Version             | Purpose                                              |
+| :----------------- | :------------------ | :--------------------------------------------------- |
+| R                  | 4.4.1               | Statistical and bioinformatics analysis              |
+| macOS              | 15.6                | Operating system                                     |
+| ape                | 5.8-1               | Genetic distance calculations and PCoA               |
+| Biostrings         | 2.74.1              | FASTA processing and DNA sequence handling           |
+| phangorn           | 2.12.1              | Phylogenetic analysis and evolutionary model fitting |
+| ggplot2            | 4.0.2               | Data visualisation                                   |
+| cluster            | 2.1.8.2             | Cluster analysis and silhouette evaluation           |
+| Clustal Omega      | 1.2.4               | Multiple sequence alignment                          |
+| Python             | 3.13                | ORF prediction                                       |
+| Biopython          | 1.88                | DNA translation and FASTA processing                 |
+| NCBI BLASTP        | Accessed 23/11/2026 | Protein homology identification                      |
+
 
 
 3. Manual Steps
@@ -22,6 +36,7 @@ Some stages of the analysis required manual interaction with external tools. The
 The original FASTA file and Representative files were transfered to the University of Bristol BluePebble High-Performance Computing Environment. The alignment was submitted through the SLURM job scheduler using alignment.sh.
 
 3.2 Selection of Reference Sequences from BLASTP
+
 Resulting matches from the NCBI RefSeq Select Proteins database were assessed using a 90 percent sequence identity threshold, alongside query coverage and E-values to evaluate match significance. For samples returning a MULTISPECIES result, the highest-ranking species level match was selected. 
 
 
