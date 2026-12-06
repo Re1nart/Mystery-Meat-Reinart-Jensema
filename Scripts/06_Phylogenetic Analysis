@@ -1,1 +1,60 @@
+library(Biostrings)
 
+# Read aligned protein sequences
+alignment <- readAAStringSet("Project_A.fasta")
+
+# Check sequence lengths
+table(width(alignment))
+
+library(phangorn)
+library(ape)
+
+pdat <- phyDat(as.matrix(alignment), type = "AA")
+
+dm <- dist.ml(pdat)
+
+nj_tree <- NJ(dm)
+
+plot(nj_tree, cex = 0.6, no.margin = TRUE,
+     type = "unrooted", lab4ut = "axial")
+
+mt <- modelTest(
+  pdat,
+  tree = nj_tree,
+  model = c("WAG", "LG", "JTT", "Dayhoff", "VT", "BLOSUM62"),
+  G = TRUE,
+  I = TRUE,
+  multicore = FALSE
+)
+
+mt
+
+fit <- pml(nj_tree, data = pdat)
+
+fitLG <- optim.pml(
+  fit,
+  model = "LG",
+  optGamma = TRUE,
+  optInv = FALSE,
+  rearrangement = "NNI"
+)
+
+rooted_LGtree <- root(
+  fitLG$tree,
+  outgroup = OG,
+  resolve.root = TRUE
+)
+
+plot(rooted_LGtree, cex = 0.6, no.margin = TRUE)
+
+bs_LG <- bootstrap.pml(fitLG, bs = 100, multicore = FALSE, optNni = TRUE, control = pml.control(trace = 0))
+
+plotBS(rooted_LGtree, bs_LG, p = 0, type = "phylogram", digits = 2, cex = 0.6)
+
+
+####Cluster 2 was found to contain staphylococcus aureus, the only bacterium identified to be associated with food poisoning. In order to elucidate the outlets from which this was found, the following code was run:
+
+cluster_2 <- pcoa_df %>%
+  filter(Clusters == 2)
+
+table(cluster_2$Outlet)
