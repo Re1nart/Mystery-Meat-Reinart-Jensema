@@ -9,14 +9,26 @@ Select representative isolates for further investigation
 Use similarity searches to identify the proteins encoded
 Investigate taxanomic relationships between representative isolates using phylogenetic analysis
 
-2. Repository Structure
+2. Software and Packages
 
 
 
-3. Software and Packages
+3. Manual Steps
+
+Some stages of the analysis required manual interaction with external tools. These are listed below:
+
+3.1 Protein Alignment using HPC
+
+The original FASTA file and Representative files were transfered to the University of Bristol BluePebble High-Performance Computing Environment. The alignment was submitted through the SLURM job scheduler using alignment.sh.
+
+3.2 Selection of Reference Sequences from BLASTP
+Resulting matches from the NCBI RefSeq Select Proteins database were assessed using a 90 percent sequence identity threshold, alongside query coverage and E-values to evaluate match significance. For samples returning a MULTISPECIES result, the highest-ranking species level match was selected. 
+
+
 
 
 4.Reproducing the analysis
+
 
 4.1 Sequence Preparation
 
@@ -290,7 +302,7 @@ module load clustal-omega/1.2.4-skoy
 The alignment was generated using 
 ```
 clustalo -i Proteins.fasta \
-         -o Project_A.txt \
+         -o Project_A.fasta \
          --outfmt=fasta \
          --force
 ```
@@ -303,7 +315,7 @@ The protein alignment was then imported into R using th Biostrings package, and 
 library(Biostrings)
 
 # Read aligned protein sequences
-alignment <- readAAStringSet("Project_A.txt")
+alignment <- readAAStringSet("Project_A.fasta")
 
 # Check sequence lengths
 table(width(alignment))
@@ -382,19 +394,11 @@ table(cluster_2$Outlet)
 This identified that outlets 1 and 2 had 9 and 8 isolates in cluster 2 respectively. Therefore implicating these sources as potential roots of the food poisoning outbreak.
 
 
-6. Methodological Reflections and Limitations
 
 
 
-7. Manual Steps
 
-Some stages of the analysis required manual interaction with external tools. These are listed below:
 
-7.1 Protein Alignment using HPC
-
-The original FASTA file and Representative files were transfered to the University of Bristol BluePebble High-Performance Computing Environment. The alignment was submitted through the SLURM job scheduler using alignment.sh.
-
-7.2 Selection of Reference Sequences from BLASTP
 
 
 
